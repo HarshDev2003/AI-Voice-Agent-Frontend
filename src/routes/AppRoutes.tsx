@@ -1,13 +1,21 @@
-import { Navigate, Route, Routes } from "react-router-dom";
-import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
+// Route configuration for Phase 1 — see
+// `docs/Phase 1 — Frontend Implementation.md` §1 / §4.
+//
+// Phase 1 surface:
+//   /              public landing page
+//   /login         public
+//   /register      public
+//   /profile       protected (GET /api/v1/users/me)
+//   anything else  NotFoundPage
+
+import { Route, Routes } from "react-router-dom";
+import { ProtectedRoute } from "@/auth/ProtectedRoute";
 import { PublicLayout } from "@/layouts/PublicLayout";
-import DashboardPage from "@/pages/DashboardPage";
-import ForgotPasswordPage from "@/pages/ForgotPasswordPage";
 import LandingPage from "@/pages/LandingPage";
 import LoginPage from "@/pages/LoginPage";
+import NotFoundPage from "@/pages/NotFoundPage";
+import ProfilePage from "@/pages/ProfilePage";
 import RegisterPage from "@/pages/RegisterPage";
-import ResetPasswordPage from "@/pages/ResetPasswordPage";
-import VerifyEmailPage from "@/pages/VerifyEmailPage";
 
 export default function AppRoutes() {
   return (
@@ -18,19 +26,17 @@ export default function AppRoutes() {
 
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
-      <Route path="/verify-email" element={<VerifyEmailPage />} />
-      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-      <Route path="/reset-password" element={<ResetPasswordPage />} />
+
       <Route
-        path="/dashboard"
+        path="/profile"
         element={
           <ProtectedRoute>
-            <DashboardPage />
+            <ProfilePage />
           </ProtectedRoute>
         }
       />
 
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );
 }

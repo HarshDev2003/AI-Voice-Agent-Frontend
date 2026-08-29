@@ -1,59 +1,67 @@
-import { Loader2 } from "lucide-react";
-import { useState } from "react";
+// Login page — Phase 1 implementation, see
+// `docs/Phase 1 — Frontend Implementation.md` §1 / §6.
+// Hits `POST /api/v1/auth/login` through the shared axios client which
+// handles the access/refresh token dance in the background.
+
+import { useState, type FormEvent } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { AuthLayout } from "@/components/auth/AuthLayout";
-import { ErrorSummary, type ErrorSummaryItem } from "@/components/auth/ErrorSummary";
 import { FormField } from "@/components/auth/FormField";
 import { Button } from "@/components/common/Button";
-import { useAuth } from "@/hooks/useAuth";
+import { Spinner } from "@/components/common/Spinner";
+import { useAuth } from "@/auth/useAuth";
 import { extractApiError } from "@/lib/apiError";
+import { loginSchema, type LoginInput } from "@/lib/validation";
+
+interface LocationState {
+  from?: string;
+}
 
 export default function LoginPage() {
-  const { user, loading, signIn } = useAuth();
+  const { isAuthenticated, loading, login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const from = (location.state as { from?: string } | null)?.from ?? "/dashboard";
-  const verifiedBanner = (location.state as { verified?: boolean } | null)?.verified;
+  const redirectTo = (location.state as LocationState | null)?.from ?? "/profile";
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [errors, setErrors] = useState<ErrorSummaryItem[]>([]);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  if (!loading && user) {
-    return <Navigate to="/dashboard" replace />;
+  if (!loading && isAuthenticated) {
+    return <Navigate to={redirectTo} replace />;
   }
 
-  const validate = (): ErrorSummaryItem[] => {
-    const list: ErrorSummaryItem[] = [];
-    if (!email.trim()) {
-      list.push({ id: "email", message: "Enter your email address." });
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      list.push({ id: "email", message: "Enter a valid email address." });
-    }
-    if (!password) {
-      list.push({ id: "password", message: "Enter your password." });
-    }
-    return list;
-  };
-
-  const onSubmit = async (e: React.FormEvent) => {
+  const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setFormError("");
-    const list = validate();
-    setErrors(list);
-    if (list.length > 0) return;
+    setFieldErrors({});
+
+    const raw: LoginInput = { email: email.trim(), password };
+    const parsed = loginSchema.safeParse(raw);
+    if (!parsed.success) {
+      const errs: Record<string, string> = {};
+      for (const issue of parsed.error.issues) {
+        const field = typeof issue.path[0] === "string" ? (issue.path[0] as string) : "form";
+        if (!errs[field]) errs[field] = issue.message;
+      }
+      setFieldErrors(errs);
+      return;
+    }
 
     setSubmitting(true);
     try {
-      await signIn(email.trim(), password);
-      navigate(from, { replace: true });
+      await login(parsed.data);
+      navigate(redirectTo, { replace: true });
     } catch (err) {
-      const { message } = extractApiError(err);
-      if (/confirm|verif/i.test(message)) {
-        navigate(`/verify-email?email=${encodeURIComponent(email.trim())}`, { replace: true });
-        return;
+      const { message, fieldErrors: apiFieldErrors } = extractApiError(err);
+      if (apiFieldErrors.length > 0) {
+        const errs: Record<string, string> = {};
+        for (const f of apiFieldErrors) {
+          if (!errs[f.field]) errs[f.field] = f.message;
+        }
+        setFieldErrors(errs);
       }
       setFormError(message);
     } finally {
@@ -62,19 +70,19 @@ export default function LoginPage() {
   };
 
   return (
-    <AuthLayout title="Welcome back" subtitle="Log in to manage your AI voice assistant.">
+    <AuthLayout
+      title="Welcome back"
+      subtitle="Log in to manage your AI voice assistant."
+    >
       <form onSubmit={onSubmit} noValidate>
-        {verifiedBanner && (
-          <p role="status" className="mb-4 rounded-xl border border-success/40 bg-success/10 p-3.5 text-sm text-success">
-            Your email is verified. You can now log in.
-          </p>
-        )}
-        {errors.length > 0 && <ErrorSummary errors={errors} />}
-        {formError && (
-          <p role="alert" className="mb-4 rounded-xl border border-danger/40 bg-danger/10 p-3.5 text-sm text-danger">
+        {formError ? (
+          <p
+            role="alert"
+            className="mb-4 rounded-xl border border-danger/40 bg-danger/10 p-3.5 text-sm text-danger"
+          >
             {formError}
           </p>
-        )}
+        ) : null}
 
         <div className="space-y-5">
           <FormField
@@ -86,8 +94,9 @@ export default function LoginPage() {
             autoComplete="email"
             inputMode="email"
             placeholder="you@example.com"
-            error={errors.find((e) => e.id === "email")?.message}
+            error={fieldErrors.email}
             autoFocus
+            required
           />
           <FormField
             id="password"
@@ -96,18 +105,13 @@ export default function LoginPage() {
             value={password}
             onChange={setPassword}
             autoComplete="current-password"
-            error={errors.find((e) => e.id === "password")?.message}
+            error={fieldErrors.password}
+            required
           />
         </div>
 
-        <div className="mt-4 text-right">
-          <Link to="/forgot-password" className="text-sm text-muted transition-colors hover:text-foreground">
-            Forgot password?
-          </Link>
-        </div>
-
         <Button type="submit" size="lg" className="mt-6 w-full" disabled={submitting}>
-          {submitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+          {submitting ? <Spinner size={16} /> : null}
           {submitting ? "Logging in…" : "Log in"}
         </Button>
 

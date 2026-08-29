@@ -1,10 +1,10 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { AudioWaveform, LayoutDashboard, LogOut, Menu, X } from "lucide-react";
+import { AudioWaveform, LogOut, Menu, UserRound, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "@/auth/useAuth";
 import { Button } from "@/components/common/Button";
 import { Container } from "@/components/common/Container";
-import { useAuth } from "@/hooks/useAuth";
 import { cn, scrollToId } from "@/lib/utils";
 
 const NAV_ITEMS = [
@@ -16,7 +16,7 @@ const NAV_ITEMS = [
 ];
 
 export function Navbar() {
-  const { user, signOut } = useAuth();
+  const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
@@ -42,7 +42,7 @@ export function Navbar() {
 
   const onLogout = async () => {
     setOpen(false);
-    await signOut();
+    await logout();
     navigate("/", { replace: true });
   };
 
@@ -86,9 +86,9 @@ export function Navbar() {
         <div className="hidden items-center gap-3 md:flex">
           {user ? (
             <>
-              <Button variant="secondary" size="sm" to="/dashboard">
-                <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
-                Dashboard
+              <Button variant="secondary" size="sm" to="/profile">
+                <UserRound className="h-4 w-4" aria-hidden="true" />
+                Profile
               </Button>
               <Button variant="ghost" size="sm" onClick={onLogout}>
                 <LogOut className="h-4 w-4" aria-hidden="true" />
@@ -143,9 +143,9 @@ export function Navbar() {
               <div className="mt-3 flex flex-col gap-2.5 border-t border-border pt-4">
                 {user ? (
                   <>
-                    <Button variant="secondary" size="lg" to="/dashboard">
-                      <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
-                      Dashboard
+                    <Button variant="secondary" size="lg" to="/profile">
+                      <UserRound className="h-4 w-4" aria-hidden="true" />
+                      Profile
                     </Button>
                     <Button variant="outline" size="lg" onClick={onLogout}>
                       <LogOut className="h-4 w-4" aria-hidden="true" />

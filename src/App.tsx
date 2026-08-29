@@ -1,4 +1,8 @@
-import { AuthProvider } from "@/context/AuthContext";
+// App root — see `docs/Phase 1 — Frontend Implementation.md` §4.
+// The single provider is `<AuthProvider>`, defined in
+// `src/auth/AuthContext.tsx`. Router setup lives in `./routes/AppRoutes`.
+
+import { AuthProvider } from "@/auth/AuthContext";
 import AppRoutes from "./routes/AppRoutes";
 
 export default function App() {

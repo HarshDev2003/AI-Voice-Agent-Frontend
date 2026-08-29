@@ -1,3 +1,7 @@
+// Shared two-column layout used by the auth pages (login, register, etc.).
+// Visual language matches the rest of the app; logical role comes from
+// `docs/Phase 1 — Frontend Implementation.md` §4 (components/AuthLayout).
+
 import { AudioWaveform, Check, Languages, PhoneCall } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
@@ -22,13 +26,16 @@ export function AuthLayout({ title, subtitle, children }: AuthLayoutProps) {
           <div className="pointer-events-none absolute inset-0 bg-glow" />
           <div className="pointer-events-none absolute inset-0 bg-grid opacity-50 mask-fade-b" />
 
-          <Link to="/" className="relative flex items-center gap-2.5" aria-label="AI Voice Assistant home">
+          <Link
+            to="/"
+            className="relative flex items-center gap-2.5"
+            aria-label="AI Voice Assistant home"
+          >
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-accent-strong to-glow shadow-glow">
               <AudioWaveform className="h-5 w-5 text-white" aria-hidden="true" />
             </span>
             <span className="text-[15px] font-semibold tracking-tight">
-              AI Voice
-              <span className="text-muted"> Assistant</span>
+              AI Voice<span className="text-muted"> Assistant</span>
             </span>
           </Link>
 
@@ -65,8 +72,7 @@ export function AuthLayout({ title, subtitle, children }: AuthLayoutProps) {
                 <AudioWaveform className="h-5 w-5 text-white" aria-hidden="true" />
               </span>
               <span className="text-[15px] font-semibold tracking-tight">
-                AI Voice
-                <span className="text-muted"> Assistant</span>
+                AI Voice<span className="text-muted"> Assistant</span>
               </span>
             </Link>
 

@@ -1,3 +1,7 @@
+// Errors-from-FastAPI helper. The Phase 1 backend uses Pydantic-style
+// 422 responses with `detail: [{ loc, msg, ... }]`, plus plain
+// `{ detail: "string" }` for 401/409 etc. This helper normalizes both.
+
 export interface FieldError {
   field: string;
   message: string;
@@ -20,13 +24,13 @@ export function extractApiError(err: unknown): ApiError {
     message?: string;
   };
 
-  const detail = axiosError?.response?.data as unknown;
+  const detail = axiosError?.response?.data;
 
   if (Array.isArray(detail)) {
     const fieldErrors = (detail as FastApiValidationDetail[])
       .filter((item) => item?.msg)
       .map((item) => ({
-        field: typeof item.loc?.[1] === "string" ? item.loc[1] : "form",
+        field: typeof item.loc?.[1] === "string" ? (item.loc[1] as string) : "form",
         message: item.msg as string,
       }));
     const message = fieldErrors.map((f) => f.message).join(". ");
@@ -38,12 +42,12 @@ export function extractApiError(err: unknown): ApiError {
   }
 
   if (detail && typeof detail === "object") {
-    const detailObj = detail as { detail?: unknown; msg?: string };
-    if (typeof detailObj.detail === "string") {
-      return { message: detailObj.detail, fieldErrors: [], status: axiosError?.response?.status };
+    const obj = detail as { detail?: unknown; msg?: string };
+    if (typeof obj.detail === "string") {
+      return { message: obj.detail, fieldErrors: [], status: axiosError?.response?.status };
     }
-    if (typeof detailObj.msg === "string") {
-      return { message: detailObj.msg, fieldErrors: [], status: axiosError?.response?.status };
+    if (typeof obj.msg === "string") {
+      return { message: obj.msg, fieldErrors: [], status: axiosError?.response?.status };
     }
   }
 
